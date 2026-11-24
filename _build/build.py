@@ -105,6 +105,7 @@ def icon(name):
         "flatrack": '<path d="M2 17h20M4 17V9M20 17V9M6 14h12"/><circle cx="7" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',
         "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
         "pin": '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+        "plane": '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
         "chat": '<path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/>',
     }
     return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{paths[name]}</svg>'
@@ -114,7 +115,7 @@ WA_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C8.8 3 3 8.7
 LOGO_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="1"/><path d="M7.5 10v5M12 10v5M16.5 10v5"/></svg>'
 
 # ---------------------------------------------------------------- layout
-NAV = [("index.html", "Home"), ("services.html", "Services"), ("routes.html", "Routes"), ("about.html", "About"), ("faq.html", "FAQ"), ("contact.html", "Contact")]
+NAV = [("index.html", "Home"), ("services.html", "Sea Freight"), ("air-freight.html", "Air Freight"), ("routes.html", "Routes"), ("about.html", "About"), ("faq.html", "FAQ"), ("contact.html", "Contact")]
 
 
 def org_schema():
@@ -122,7 +123,7 @@ def org_schema():
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
         "name": BIZ["name"],
-        "description": "Container shipping (FCL & LCL) from UAE / Jebel Ali to Africa, Europe and worldwide.",
+        "description": "Sea freight (FCL & LCL) and air cargo from the UAE to Africa, Europe and worldwide.",
         "url": SITE + "/",
         "email": BIZ["email"],
         "telephone": "+" + BIZ["wa_digits"],
@@ -169,7 +170,7 @@ def page(path, title, description, body, active="", extra_schema=None, hero_img=
 <body>
 <header class="site-header">
   <nav class="container nav" aria-label="Main">
-    <a class="logo" href="{b}index.html"><span class="logo-mark">{LOGO_SVG}</span><span>POC Shipping<small>Container Freight · Dubai</small></span></a>
+    <a class="logo" href="{b}index.html"><span class="logo-mark">{LOGO_SVG}</span><span>POC Shipping<small>Sea &amp; Air Freight · Dubai</small></span></a>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">&#9776;</button>
     <ul class="nav-links" id="navLinks">{nav}<li><a class="btn btn-primary" href="{b}quote.html">Get a Quote</a></li></ul>
   </nav>
@@ -182,12 +183,13 @@ def page(path, title, description, body, active="", extra_schema=None, hero_img=
     <div class="footer-grid">
       <div>
         <a class="logo" href="{b}index.html"><span class="logo-mark">{LOGO_SVG}</span><span>POC Shipping</span></a>
-        <p style="margin-top:14px">Your point of contact for FCL &amp; LCL container shipping from the UAE to Africa, Europe and worldwide. Since {BIZ["since"]}.</p>
+        <p style="margin-top:14px">Your point of contact for sea and air freight from the UAE to Africa, Europe and worldwide. Since {BIZ["since"]}.</p>
       </div>
       <div>
         <h4>Services</h4>
         <ul>
           <li><a href="{b}services.html#fcl">FCL — Full container</a></li>
+          <li><a href="{b}air-freight.html">Air freight</a></li>
           <li><a href="{b}services.html#lcl">LCL — Shared container</a></li>
           <li><a href="{b}services.html#reefer">Reefer containers</a></li>
           <li><a href="{b}services.html#docs">Documentation</a></li>
@@ -211,7 +213,7 @@ def page(path, title, description, body, active="", extra_schema=None, hero_img=
     </div>
     <div class="footer-bottom">
       <span>© {BIZ["since"]}–<span data-year></span> POC Shipping. All rights reserved.</span>
-      <span>Container shipping from UAE · Jebel Ali · Dubai</span>
+      <span>Sea &amp; air freight from UAE · Jebel Ali · DXB · DWC</span>
     </div>
   </div>
 </footer>
@@ -233,16 +235,23 @@ def hero_style(img):
 
 
 # ---------------------------------------------------------------- shared blocks
-def quote_form(dest=""):
-    dest_attr = f' data-dest="{escape(dest)}"' if dest else ""
+def quote_form(dest="", mode=""):
+    dest_attr = (f' data-dest="{escape(dest)}"' if dest else "") + (f' data-mode="{mode}"' if mode else "")
     ctypes = ["20ft Standard", "40ft Standard", "40ft High Cube", "20ft Reefer", "40ft Reefer", "Open Top", "Flat Rack", "Not sure"]
     return f"""
 <form class="quote-form" id="quoteForm" novalidate{dest_attr}>
-  <h3>Request a container quote</h3>
+  <h3>Request a freight quote</h3>
   <p class="form-sub">Takes about 1 minute. We reply with a clear, itemised price.</p>
 
   <div class="fieldset-title">Shipment</div>
   <div class="field">
+    <label>Mode <span class="req">*</span></label>
+    <div class="seg" role="radiogroup">
+      <label><input type="radio" name="mode" value="Sea freight" checked><span>🚢 Sea freight</span></label>
+      <label><input type="radio" name="mode" value="Air freight"><span>✈️ Air freight</span></label>
+    </div>
+  </div>
+  <div class="field" id="seaType">
     <label>Shipment type <span class="req">*</span></label>
     <div class="seg" role="radiogroup">
       <label><input type="radio" name="shipment_type" value="FCL" checked><span>FCL — Full container</span></label>
@@ -250,8 +259,12 @@ def quote_form(dest=""):
     </div>
   </div>
   <div class="form-row">
-    <div class="field"><label for="origin">From (port / city) <span class="req">*</span></label><input id="origin" name="origin" value="Jebel Ali, UAE" required></div>
-    <div class="field"><label for="destination">To (port / city, country) <span class="req">*</span></label><input id="destination" name="destination" placeholder="e.g. Mombasa, Kenya" required></div>
+    <div class="field"><label for="origin">From <span class="req">*</span></label><input id="origin" name="origin" value="Jebel Ali, UAE" required></div>
+    <div class="field"><label for="destination">To (city, country) <span class="req">*</span></label><input id="destination" name="destination" placeholder="e.g. Mombasa, Kenya" required></div>
+  </div>
+  <div id="airFields" class="form-row hidden">
+    <div class="field"><label for="pieces">No. of pieces / cartons <span class="req">*</span></label><input id="pieces" name="pieces" type="number" min="1" data-req></div>
+    <div class="field"><label for="dimensions">Dimensions per piece (L×W×H cm)</label><input id="dimensions" name="dimensions" placeholder="e.g. 60×40×40"></div>
   </div>
   <div id="fclFields" class="form-row">
     <div class="field"><label for="container_type">Container type <span class="req">*</span></label>
@@ -264,11 +277,11 @@ def quote_form(dest=""):
   </div>
   <div class="form-row">
     <div class="field"><label for="commodity">Commodity <span class="req">*</span></label><input id="commodity" name="commodity" placeholder="e.g. tiles, electronics, auto parts" required></div>
-    <div class="field"><label for="weight_kg">Total weight (kg)</label><input id="weight_kg" name="weight_kg" type="number" min="0" placeholder="e.g. 18000"></div>
+    <div class="field"><label for="weight_kg">Total weight (kg)</label><input id="weight_kg" name="weight_kg" type="number" min="0" step="0.1" placeholder="e.g. 18000"></div>
   </div>
   <div class="form-row three">
     <div class="field"><label for="service">Service</label>
-      <select id="service" name="service"><option>Port to port</option><option>Door to port</option><option>Port to door</option><option>Door to door</option><option>Not sure</option></select></div>
+      <select id="service" name="service"><option>Port / airport to port / airport</option><option>Door to port / airport</option><option>Port / airport to door</option><option>Door to door</option><option>Not sure</option></select></div>
     <div class="field"><label for="hazardous">Hazardous (DG)?</label>
       <select id="hazardous" name="hazardous"><option>No</option><option>Yes</option><option>Not sure</option></select></div>
     <div class="field"><label for="ready_date">Cargo ready date</label><input id="ready_date" name="ready_date" type="date"></div>
@@ -294,7 +307,7 @@ def quote_form(dest=""):
 </form>"""
 
 
-def quote_section(dest="", heading="Get a competitive container quote", sub="Tell us what you're shipping. We compare rates across our carrier network and send you a clear, itemised quote — usually within a few hours on working days."):
+def quote_section(dest="", heading="Get a competitive freight quote", sub="Tell us what you're shipping. We compare rates across our carrier and airline network and send you a clear, itemised quote — usually within a few hours on working days.", mode=""):
     return f"""
 <section class="section section-dark" id="quote">
   <div class="container quote-wrap">
@@ -303,14 +316,14 @@ def quote_section(dest="", heading="Get a competitive container quote", sub="Tel
       <h2>{heading}</h2>
       <p style="color:#c6d3e2">{sub}</p>
       <ul>
-        <li>Rates compared across multiple shipping lines</li>
-        <li>Itemised: ocean freight, local charges, documentation</li>
-        <li>FCL and LCL from Jebel Ali and other UAE ports</li>
+        <li>Rates compared across multiple shipping lines and airlines</li>
+        <li>Itemised: freight, local charges, documentation</li>
+        <li>Sea (FCL &amp; LCL) from Jebel Ali, air from DXB / DWC</li>
         <li>One point of contact from booking to arrival</li>
       </ul>
       <p style="color:#c6d3e2">Prefer to chat? <a style="color:#fff" data-wa href="#">Message us on WhatsApp</a> or email <a style="color:#fff" href="mailto:{BIZ["email"]}">{BIZ["email"]}</a>.</p>
     </div>
-    <div class="reveal">{quote_form(dest)}</div>
+    <div class="reveal">{quote_form(dest, mode)}</div>
   </div>
 </section>"""
 
@@ -347,7 +360,9 @@ FAQS = [
     ("What's the difference between FCL and LCL?", "FCL (Full Container Load) means you book a whole 20ft or 40ft container for your cargo only. LCL (Less than Container Load) means your cargo shares a container with other shippers and you pay by volume (CBM). As a rough guide, LCL is usually cheaper for shipments under about 13–15 CBM; above that, a 20ft FCL is often better value."),
     ("What details do you need for a quote?", "Origin and destination, FCL or LCL, container type and quantity (or number of packages and total CBM for LCL), the commodity, approximate weight, cargo-ready date and whether you need pickup or delivery. Our quote form asks for exactly this."),
     ("What is included in the quote?", "Every quote is itemised so you can compare: ocean freight, origin charges in the UAE, documentation / bill of lading fees and any surcharges. Destination charges, duties and taxes are shown separately or excluded, depending on the service you choose. The validity date is stated on each quote."),
-    ("Which countries do you ship to?", "Our main focus is container shipping from the UAE to East, West and Southern Africa and to Europe. We also quote for the Indian Subcontinent, the GCC and other destinations worldwide on request."),
+    ("Do you also handle air freight?", "Yes. We arrange air cargo from Dubai (DXB and DWC) and Sharjah to Africa, Europe and worldwide — for urgent shipments, high-value goods, samples and smaller consignments. Choose 'Air freight' on the quote form."),
+    ("How is air freight charged?", "Air freight is charged on the chargeable weight — the higher of the actual weight and the volumetric weight. Volumetric weight is length × width × height (cm) ÷ 6000 per piece, so 1 CBM counts as about 167 kg. That's why accurate dimensions help us quote correctly."),
+    ("Which countries do you ship to?", "Our main focus is sea and air freight from the UAE to East, West and Southern Africa and to Europe. We also quote for the Indian Subcontinent, the GCC and other destinations worldwide on request."),
     ("How long does shipping take?", "Typical port-to-port transit from Jebel Ali is around 6–18 days to East Africa, 25–35 days to West Africa and 25–40 days to Northern Europe. Exact times depend on the shipping line and routing; we confirm the transit time with every quote."),
     ("Which documents are needed?", "Usually a commercial invoice, packing list and the bill of lading we arrange. Many destinations also need country-specific certificates (for example KEBS PVoC for Kenya or SONCAP and Form M for Nigeria). We'll tell you what applies to your cargo and destination."),
     ("Can you ship hazardous or temperature-controlled cargo?", "Yes, on request. For hazardous (DG) cargo we need the MSDS and UN number. For reefer containers please share the required temperature. Availability depends on the shipping line and route."),
@@ -362,21 +377,21 @@ def build():
     home = hero_style("hero-ship") + f"""
 <section class="hero hero-hero-ship">
   <div class="container">
-    <span class="eyebrow">Container shipping from Dubai since {BIZ["since"]}</span>
-    <h1>Container shipping from the UAE to <em>Africa, Europe</em> &amp; worldwide</h1>
-    <p class="lead">Competitive FCL &amp; LCL rates from Jebel Ali. Send your shipment details and get a clear, itemised quote — fast.</p>
+    <span class="eyebrow">Sea &amp; air freight from Dubai since {BIZ["since"]}</span>
+    <h1>Sea &amp; air freight from the UAE to <em>Africa, Europe</em> &amp; worldwide</h1>
+    <p class="lead">Competitive container (FCL &amp; LCL) and air cargo rates from Dubai. Send your shipment details and get a clear, itemised quote — fast.</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#quote">Get a free quote</a>
       <a class="btn btn-outline" data-wa href="#">Chat on WhatsApp</a>
     </div>
-    <ul class="hero-points"><li>20ft, 40ft, High Cube &amp; Reefer</li><li>Rates from multiple shipping lines</li><li>One point of contact, start to finish</li></ul>
+    <ul class="hero-points"><li>20ft, 40ft, High Cube &amp; Reefer</li><li>Air cargo from DXB &amp; DWC</li><li>Rates from multiple carriers</li><li>One point of contact, start to finish</li></ul>
   </div>
 </section>
 
 <section class="stats">
   <div class="container">
     <div class="stat"><strong>Since {BIZ["since"]}</strong><span>In the shipping business</span></div>
-    <div class="stat"><strong>FCL &amp; LCL</strong><span>Full &amp; shared containers</span></div>
+    <div class="stat"><strong>Sea &amp; Air</strong><span>FCL, LCL &amp; air cargo</span></div>
     <div class="stat"><strong>Africa · Europe</strong><span>Plus worldwide on request</span></div>
     <div class="stat"><strong>Fast quotes</strong><span>Usually within hours</span></div>
   </div>
@@ -386,8 +401,8 @@ def build():
   <div class="container">
     <div class="section-head center reveal">
       <span class="eyebrow">What we do</span>
-      <h2>Ocean freight, handled end to end</h2>
-      <p class="lead">From booking the container to delivering it at destination — we compare carriers, handle the paperwork and keep you updated.</p>
+      <h2>Sea and air freight, handled end to end</h2>
+      <p class="lead">From booking the container or airline space to delivery at destination — we compare carriers, handle the paperwork and keep you updated.</p>
     </div>
     <div class="grid grid-3">
       <div class="card reveal"><div class="icon">{icon("container")}</div><h3>FCL — Full Container Load</h3><p>20ft, 40ft and 40ft High Cube containers for your cargo only. Best for larger shipments.</p></div>
@@ -395,7 +410,7 @@ def build():
       <div class="card reveal"><div class="icon">{icon("snow")}</div><h3>Reefer &amp; Special Equipment</h3><p>Temperature-controlled, open top and flat rack containers for special cargo.</p></div>
       <div class="card reveal"><div class="icon">{icon("doc")}</div><h3>Documentation</h3><p>Bills of lading, certificates of origin and guidance on destination requirements.</p></div>
       <div class="card reveal"><div class="icon">{icon("truck")}</div><h3>Pickup &amp; Delivery</h3><p>Trucking from your warehouse in the UAE and door delivery at destination through partners.</p></div>
-      <div class="card reveal"><div class="icon">{icon("shield")}</div><h3>Cargo Insurance</h3><p>Marine cargo insurance arranged on request for extra peace of mind.</p></div>
+      <a class="card reveal" style="text-decoration:none" href="{{{{B}}}}air-freight.html"><div class="icon">{icon("plane")}</div><h3>Air Freight →</h3><p>Fast air cargo from Dubai (DXB / DWC) for urgent, high-value and smaller shipments.</p></a>
     </div>
   </div>
 </section>
@@ -434,7 +449,7 @@ def build():
       <h2>Your point of contact in global shipping</h2>
     </div>
     <div class="grid grid-4">
-      <div class="card reveal"><div class="icon">{icon("tag")}</div><h3>Competitive rates</h3><p>We work with multiple shipping lines to find you the best price for your route.</p></div>
+      <div class="card reveal"><div class="icon">{icon("tag")}</div><h3>Competitive rates</h3><p>We work with multiple shipping lines and airlines to find you the best price for your route.</p></div>
       <div class="card reveal"><div class="icon">{icon("clock")}</div><h3>Quick response</h3><p>Clear quotes, usually within hours — not days.</p></div>
       <div class="card reveal"><div class="icon">{icon("user")}</div><h3>One contact</h3><p>A real person who knows your shipment, from booking to arrival.</p></div>
       <div class="card reveal"><div class="icon">{icon("shield")}</div><h3>Since {BIZ["since"]}</h3><p>Over a decade of experience in shipping from the UAE.</p></div>
@@ -450,8 +465,8 @@ def build():
   </div>
 </section>
 """
-    built.append(page("index.html", "Container Shipping from UAE to Africa & Europe | POC Shipping Dubai",
-                      "FCL & LCL container shipping from Jebel Ali, Dubai to Africa, Europe and worldwide. Competitive rates from multiple shipping lines — get a fast, itemised quote.",
+    built.append(page("index.html", "Sea & Air Freight from UAE to Africa & Europe | POC Shipping Dubai",
+                      "Container shipping (FCL & LCL) and air cargo from Dubai to Africa, Europe and worldwide. Competitive rates from multiple carriers — get a fast, itemised quote.",
                       home, "index.html", hero_img="hero-ship"))
 
     # ---------- Services
@@ -468,13 +483,14 @@ def build():
     services = hero_style("port-sunset") + f"""
 <section class="hero page-hero hero-port-sunset">
   <div class="container">
-    <span class="eyebrow">Services</span>
-    <h1>Container freight services</h1>
+    <span class="eyebrow">Sea freight</span>
+    <h1>Sea freight &amp; container services</h1>
     <p class="lead">Everything you need to move containers from the UAE — booked, documented and tracked by one team.</p>
   </div>
 </section>
 <section class="section">
   <div class="container grid grid-2">
+    {svc("air", "plane", "Air freight", "Need it faster? We also arrange air cargo from Dubai and Sharjah airports.", ["Urgent and high-value shipments", "Africa, Europe and worldwide", '<a href="{{B}}air-freight.html">See air freight →</a>'])}
     {svc("fcl", "container", "FCL — Full Container Load", "Book a full 20ft, 40ft or 40ft High Cube container for your cargo only.", ["Rates compared across multiple shipping lines", "Weekly sailings from Jebel Ali to major ports", "Port-to-port or door-to-door"])}
     {svc("lcl", "boxes", "LCL — Less than Container Load", "Share container space and pay by volume (CBM). Ideal for smaller or trial shipments.", ["Pay only for the space you use", "Consolidation in the UAE", "Usually cheaper below ~13–15 CBM"])}
     {svc("reefer", "snow", "Reefer & special equipment", "Temperature-controlled reefers, open top and flat rack containers for cargo that doesn't fit the standard box.", ["Reefer: share required temperature", "Open top / flat rack for oversized cargo", "Hazardous (DG) cargo on request with MSDS"])}
@@ -491,7 +507,7 @@ def build():
   </div>
 </section>
 """ + quote_section()
-    built.append(page("services.html", "FCL, LCL & Reefer Container Shipping Services | POC Shipping Dubai",
+    built.append(page("services.html", "Sea Freight: FCL, LCL & Reefer Container Shipping | POC Shipping Dubai",
                       "FCL, LCL, reefer and special-equipment container shipping from Jebel Ali, Dubai, with documentation, pickup, delivery and cargo insurance.",
                       services, "services.html", hero_img="port-sunset"))
 
@@ -564,10 +580,80 @@ def build():
                           f"Container shipping from Jebel Ali, Dubai to {r['port']}, {r['country']}. FCL & LCL, approx. {r['transit']} transit. Get a competitive, itemised quote.",
                           body, "routes.html", hero_img="hero-ship"))
 
+    # ---------- Air freight
+    air_dest = [
+        ("East Africa", "Nairobi (NBO), Entebbe (EBB), Dar es Salaam (DAR), Addis Ababa (ADD)"),
+        ("West Africa", "Lagos (LOS), Accra (ACC), Abidjan (ABJ), Dakar (DSS)"),
+        ("Southern Africa", "Johannesburg (JNB), Lusaka (LUN), Harare (HRE)"),
+        ("Europe", "Frankfurt (FRA), Amsterdam (AMS), London (LHR), Paris (CDG)"),
+    ]
+    air = f"""
+<section class="hero page-hero" style="background:linear-gradient(120deg,#0A1A2F 0%,#12294a 100%)">
+  <div class="container">
+    <span class="eyebrow">Air freight</span>
+    <h1>Air cargo from Dubai to <em>Africa, Europe</em> &amp; worldwide</h1>
+    <p class="lead">Fast, reliable air freight from Dubai (DXB &amp; DWC) and Sharjah (SHJ). Competitive rates from multiple airlines — quoted within hours.</p>
+    <div class="hero-actions"><a class="btn btn-primary" href="#quote">Get an air freight quote</a><a class="btn btn-outline" data-wa="Hi POC Shipping, I need an air freight quote from Dubai." href="#">WhatsApp us</a></div>
+    <div class="facts">
+      <div class="fact"><span>From</span><strong>DXB · DWC · SHJ</strong></div>
+      <div class="fact"><span>Transit</span><strong>~1–5 days*</strong></div>
+      <div class="fact"><span>Cargo</span><strong>General · Urgent · DG</strong></div>
+      <div class="fact"><span>Service</span><strong>Airport or door</strong></div>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal"><span class="eyebrow">When to fly it</span><h2>Air freight services</h2><p class="lead">Air is ideal when time matters more than cost — urgent spare parts, high-value goods, samples, e-commerce stock and perishables.</p></div>
+    <div class="grid grid-3">
+      <div class="card reveal"><div class="icon">{icon("plane")}</div><h3>General air cargo</h3><p>Cartons, pallets and loose cargo on scheduled airline services.</p></div>
+      <div class="card reveal"><div class="icon">{icon("clock")}</div><h3>Urgent &amp; express</h3><p>Priority bookings on the next available flight for time-critical shipments.</p></div>
+      <div class="card reveal"><div class="icon">{icon("boxes")}</div><h3>Consolidated air cargo</h3><p>Smaller shipments combined for lower rates on popular routes.</p></div>
+      <div class="card reveal"><div class="icon">{icon("snow")}</div><h3>Perishables &amp; pharma</h3><p>Temperature-sensitive cargo on request, subject to airline acceptance.</p></div>
+      <div class="card reveal"><div class="icon">{icon("shield")}</div><h3>Dangerous goods</h3><p>DG cargo on request with MSDS and correct packing and labelling.</p></div>
+      <div class="card reveal"><div class="icon">{icon("truck")}</div><h3>Pickup &amp; delivery</h3><p>Collection across the UAE and door delivery at destination through partners.</p></div>
+    </div>
+  </div>
+</section>
+<section class="section section-alt">
+  <div class="container grid grid-2" style="align-items:start">
+    <div class="prose reveal">
+      <span class="eyebrow">Pricing explained</span>
+      <h2>How air freight is charged</h2>
+      <p>Airlines charge on the <strong>chargeable weight</strong> — whichever is higher of the actual weight and the volumetric weight.</p>
+      <ul>
+        <li>Volumetric weight (kg) = L × W × H (cm) ÷ 6000, per piece</li>
+        <li>1 CBM ≈ 167 kg volumetric</li>
+        <li>Accurate dimensions = accurate quote, no surprises</li>
+      </ul>
+      <p><strong>Example:</strong> 10 cartons of 60 × 40 × 40 cm weighing 150 kg in total → volumetric weight 160 kg → you pay for <strong>160 kg</strong>.</p>
+    </div>
+    <div class="card reveal">
+      <h3>Sea or air?</h3>
+      <dl class="ctype" style="display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0">
+        <dt style="color:var(--muted)">Air</dt><dd style="margin:0">Days instead of weeks. Best for urgent, light or high-value cargo.</dd>
+        <dt style="color:var(--muted)">Sea</dt><dd style="margin:0">Much cheaper per kg. Best for heavy or bulky cargo that can wait.</dd>
+        <dt style="color:var(--muted)">Tip</dt><dd style="margin:0">Not sure? Ask for both — we'll quote air and sea side by side.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="section-head reveal"><span class="eyebrow">Destinations</span><h2>Popular air cargo destinations</h2></div>
+    <div class="grid grid-4">{"".join(f'<div class="card reveal"><h3>{r}</h3><p>{d}</p></div>' for r, d in air_dest)}</div>
+    <p class="note">*Indicative airport-to-airport transit including connections; depends on airline, routing and space. Confirmed with every quote. Other destinations on request.</p>
+  </div>
+</section>
+""" + quote_section(heading="Get an air freight quote", sub="Send the number of pieces, weight and dimensions. We compare airline rates and send you a clear, itemised quote — usually within a few hours on working days.", mode="Air freight")
+    built.append(page("air-freight.html", "Air Freight from Dubai to Africa & Europe | Air Cargo Quotes | POC Shipping",
+                      "Air cargo from Dubai (DXB, DWC) and Sharjah to Africa, Europe and worldwide. Urgent, general and DG air freight — get a fast, competitive quote.",
+                      air, "air-freight.html"))
+
     # ---------- Quote page
-    quote = quote_section(heading="Request a container shipping quote")
-    built.append(page("quote.html", "Get a Container Shipping Quote | POC Shipping Dubai",
-                      "Request a free FCL or LCL container shipping quote from Jebel Ali, Dubai to Africa, Europe and worldwide.",
+    quote = quote_section(heading="Request a sea or air freight quote")
+    built.append(page("quote.html", "Get a Sea or Air Freight Quote | POC Shipping Dubai",
+                      "Request a free container (FCL / LCL) or air cargo quote from Jebel Ali, Dubai to Africa, Europe and worldwide.",
                       quote, ""))
 
     # ---------- About
@@ -584,7 +670,7 @@ def build():
     <div class="prose reveal">
       <h2>Since {BIZ["since"]}</h2>
       <p>POC Shipping was founded in Dubai in {BIZ["since"]} with a simple idea: make international shipping clear, affordable and personal. "POC" stands for <strong>Point of Contact</strong> — one person who knows your shipment from the first quote to final delivery.</p>
-      <p>Today we focus on container shipping (FCL and LCL) from Jebel Ali to Africa, Europe and other destinations worldwide. By working with multiple shipping lines and trusted partners at origin and destination, we can compare options and offer competitive rates on every route.</p>
+      <p>Today we focus on sea freight (FCL and LCL) from Jebel Ali and air cargo from Dubai's airports to Africa, Europe and other destinations worldwide. By working with multiple shipping lines, airlines and trusted partners at origin and destination, we can compare options and offer competitive rates on every route.</p>
       <p>Our team works from Dubai with support from India, so enquiries get answered quickly.</p>
     </div>
     <img class="reveal" src="{{{{B}}}}assets/img/port-sunset-960.webp" alt="Container port at sunset" width="960" height="633" loading="lazy" style="border-radius:var(--radius);box-shadow:var(--shadow)">
@@ -602,8 +688,8 @@ def build():
   </div>
 </section>
 """ + cta_band()
-    built.append(page("about.html", "About POC Shipping | Container Freight from Dubai since 2012",
-                      "POC Shipping is a Dubai-based container freight company, in business since 2012, offering FCL & LCL shipping from the UAE to Africa, Europe and worldwide.",
+    built.append(page("about.html", "About POC Shipping | Sea & Air Freight from Dubai since 2012",
+                      "POC Shipping is a Dubai-based freight company, in business since 2012, offering sea (FCL & LCL) and air freight from the UAE to Africa, Europe and worldwide.",
                       about, "about.html", hero_img="port-sunset"))
 
     # ---------- FAQ

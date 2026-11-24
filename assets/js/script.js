@@ -61,19 +61,35 @@ function initQuoteForm() {
 
   const fclBox = document.getElementById('fclFields');
   const lclBox = document.getElementById('lclFields');
+  const airBox = document.getElementById('airFields');
+  const seaType = document.getElementById('seaType');
+  const origin = form.querySelector('[name="origin"]');
+  const weight = form.querySelector('[name="weight_kg"]');
   const status = document.getElementById('formStatus');
   const submitBtn = form.querySelector('button[type="submit"]');
+  const ORIGIN = { sea: 'Jebel Ali, UAE', air: 'Dubai, UAE (DXB / DWC)' };
 
-  // Toggle FCL / LCL fields
+  // Show the right fields for Sea (FCL / LCL) or Air
   const syncType = () => {
+    const isAir = (form.querySelector('input[name="mode"]:checked') || {}).value === 'Air freight';
     const type = (form.querySelector('input[name="shipment_type"]:checked') || {}).value;
-    const isFcl = type !== 'LCL';
+    const isFcl = !isAir && type !== 'LCL';
+    const isLcl = !isAir && type === 'LCL';
+    seaType.classList.toggle('hidden', isAir);
+    airBox.classList.toggle('hidden', !isAir);
     fclBox.classList.toggle('hidden', !isFcl);
-    lclBox.classList.toggle('hidden', isFcl);
+    lclBox.classList.toggle('hidden', !isLcl);
+    airBox.querySelectorAll('[data-req]').forEach(i => { i.required = isAir; });
     fclBox.querySelectorAll('[data-req]').forEach(i => { i.required = isFcl; });
-    lclBox.querySelectorAll('[data-req]').forEach(i => { i.required = !isFcl; });
+    lclBox.querySelectorAll('[data-req]').forEach(i => { i.required = isLcl; });
+    weight.required = isAir; // chargeable weight needs it
+    if (origin.value === ORIGIN.sea || origin.value === ORIGIN.air || !origin.value) origin.value = isAir ? ORIGIN.air : ORIGIN.sea;
   };
-  form.querySelectorAll('input[name="shipment_type"]').forEach(r => r.addEventListener('change', syncType));
+  form.querySelectorAll('input[name="mode"], input[name="shipment_type"]').forEach(r => r.addEventListener('change', syncType));
+
+  // Pre-select Air via ?mode=air or data-mode on the form
+  const modePreset = (new URLSearchParams(location.search).get('mode') || form.getAttribute('data-mode') || '').toLowerCase();
+  if (modePreset.startsWith('air')) form.querySelector('input[name="mode"][value="Air freight"]').checked = true;
   syncType();
 
   // Pre-fill destination from ?to=... (used by route pages) or data-dest on the form
@@ -89,6 +105,11 @@ function initQuoteForm() {
     const fd = new FormData(form);
     const data = Object.fromEntries(fd.entries());
     delete data.website;
+    // Drop fields that don't apply to the chosen mode / type
+    const drop = data.mode === 'Air freight'
+      ? ['shipment_type', 'container_type', 'container_qty', 'packages', 'volume_cbm']
+      : ['pieces', 'dimensions'].concat(data.shipment_type === 'LCL' ? ['container_type', 'container_qty'] : ['packages', 'volume_cbm']);
+    drop.forEach(k => delete data[k]);
     data.reference = makeRef();
     data.page = location.pathname;
     data.submitted_at = new Date().toISOString();
@@ -131,13 +152,15 @@ function initQuoteForm() {
 
 function buildMessage(d) {
   const lines = [
-    `*Container quote request* (${d.reference})`,
+    `*${d.mode || 'Freight'} quote request* (${d.reference})`,
     '',
-    `Type: ${d.shipment_type || '-'}`,
+    `Type: ${d.mode === 'Air freight' ? 'Air' : (d.shipment_type || '-')}`,
     `From: ${d.origin || '-'}`,
     `To: ${d.destination || '-'}`
   ];
-  if (d.shipment_type === 'LCL') {
+  if (d.mode === 'Air freight') {
+    lines.push(`Pieces: ${d.pieces || '-'}`, `Dimensions: ${d.dimensions || '-'}`);
+  } else if (d.shipment_type === 'LCL') {
     lines.push(`Packages: ${d.packages || '-'}`, `Volume: ${d.volume_cbm || '-'} CBM`);
   } else {
     lines.push(`Container: ${d.container_qty || '-'} x ${d.container_type || '-'}`);
