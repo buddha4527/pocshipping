@@ -112,7 +112,7 @@ def icon(name):
 
 WA_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C8.8 3 3 8.7 3 15.8c0 2.5.7 4.9 2 7L3 29l6.4-2c2 1.1 4.3 1.7 6.6 1.7 7.2 0 13-5.7 13-12.8S23.2 3 16 3zm0 23.4c-2.1 0-4.1-.6-5.9-1.7l-.4-.3-3.8 1.2 1.2-3.7-.3-.4a10.4 10.4 0 0 1-1.6-5.6C5.2 10 10 5.3 16 5.3S26.8 10 26.8 15.8 22 26.4 16 26.4zm5.9-7.8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.7c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg>'
 
-LOGO_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="1"/><path d="M7.5 10v5M12 10v5M16.5 10v5"/></svg>'
+LOGO_SVG = '<svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff"/><path d="M19 51V27a14 14 0 1 1 14 14" fill="none" stroke="#0A1A2F" stroke-width="7" stroke-linecap="round"/><circle cx="33" cy="27" r="5" fill="#FF7A00"/></svg>'
 
 # ---------------------------------------------------------------- layout
 NAV = [("index.html", "Home"), ("services.html", "Sea Freight"), ("air-freight.html", "Air Freight"), ("routes.html", "Routes"), ("about.html", "About"), ("faq.html", "FAQ"), ("contact.html", "Contact")]
@@ -128,7 +128,8 @@ def org_schema():
         "email": BIZ["email"],
         "telephone": "+" + BIZ["wa_digits"],
         "foundingDate": BIZ["since"],
-        "image": SITE + "/assets/img/hero-ship-1920.webp",
+        "image": SITE + "/assets/brand/og-image.jpg",
+        "logo": SITE + "/assets/brand/poc-icon-512.png",
         "address": {"@type": "PostalAddress", "streetAddress": "Office No. 304, Al Murar", "addressLocality": "Dubai", "addressCountry": "AE"},
         "areaServed": ["United Arab Emirates", "Africa", "Europe"],
     }
@@ -157,9 +158,14 @@ def page(path, title, description, body, active="", extra_schema=None, hero_img=
   <meta property="og:title" content="{escape(title)}">
   <meta property="og:description" content="{escape(description)}">
   <meta property="og:url" content="{canonical}">
-  <meta property="og:image" content="{SITE}/assets/img/hero-ship-1920.webp">
+  <meta property="og:image" content="{SITE}/assets/brand/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0A1A2F">
-  <link rel="icon" href="{b}assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="{b}assets/brand/poc-icon.svg" type="image/svg+xml">
+  <link rel="icon" href="{b}assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{b}assets/brand/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
