@@ -4,7 +4,7 @@
 // WhatsApp number in international format, digits only (no + or spaces)
 const WHATSAPP_NUMBER = '919400776671';
 // Google Apps Script web-app URL (see SETUP-ENQUIRIES.md). Leave '' to send enquiries by WhatsApp only.
-const ENQUIRY_ENDPOINT = '';
+const ENQUIRY_ENDPOINT = 'https://script.google.com/macros/s/AKfycby1KjjBhC2orahBQsglUPCoguyjHgDDREnrgtMW2Vme-KUwXLawOzm7OTo_Q9YMtpiHxA/exec';
 /* ========================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
