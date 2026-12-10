@@ -20,6 +20,7 @@ const TABS = {
 
 const DEFAULTS = [
   ['COMPANY_NAME', 'POC Shipping', 'Shown in emails'],
+  ['SEND_AS', 'sales@pocshipping.com', 'Emails go out from this address once Gmail "Send mail as" is set up for it (otherwise from this Gmail)'],
   ['ALERT_EMAILS', 'sales@pocshipping.com', 'Who gets "new card" alerts (comma separated)'],
   ['MARKUP_SEA_PCT', '10', 'Default markup % for sea freight'],
   ['MARKUP_AIR_PCT', '12', 'Default markup % for air freight'],
@@ -129,7 +130,7 @@ function parseWebsiteMessage_(text) {
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (!cfg_('APP_URL')) { try { setCfg_('APP_URL', ScriptApp.getService().getUrl()); } catch (err) {} }
+  if (!cfg_('APP_URL')) { try { const u = ScriptApp.getService().getUrl(); if (/\/exec$/.test(u)) setCfg_('APP_URL', u); } catch (err) {} }
   if (p.k !== cfg_('APP_KEY')) {
     return HtmlService.createHtmlOutput('<p style="font-family:Arial;padding:40px">POC Desk is running. Open it from the link in your alert email.</p>').setTitle('POC Desk');
   }
@@ -195,7 +196,7 @@ function api_sendToAgent(key, ref, fields, agentEmail) {
     if (d.notes) lines.push('Notes: ' + d.notes);
     lines.push('', 'Please include the all-in total, currency, what is included / excluded, transit time and validity.',
       'Kindly keep [' + ref + '] in the subject when replying.', '', cfg_('SIGNATURE'));
-    GmailApp.sendEmail(agentEmail, subject, lines.join('\n'), { name: cfg_('COMPANY_NAME') });
+    GmailApp.sendEmail(agentEmail, subject, lines.join('\n'), mailOpts_());
     setValues_(TABS.enq, r.row, { status: 'Sent to agent', agent_email: agentEmail, sent_to_agent_at: new Date() });
     return { ok: true, message: 'Sent to ' + agentEmail };
   } finally { lock.releaseLock(); }
@@ -213,7 +214,7 @@ function api_sendQuote(key, ref, fields) {
     if (!d.email) return { ok: false, message: 'No customer email on this card.' };
     const subject = 'Your ' + (/air/i.test(d.mode) ? 'air freight' : 'shipping') + ' quote [' + ref + ']: ' + d.origin + ' → ' + d.destination;
     GmailApp.sendEmail(d.email, subject, 'Quotation ' + ref + ': ' + d.currency + ' ' + d.sell_price + '. Please view this email in HTML.',
-      { name: cfg_('COMPANY_NAME'), htmlBody: quoteHtml_(ref, d) });
+      mailOpts_({ htmlBody: quoteHtml_(ref, d) }));
     setValues_(TABS.enq, r.row, { status: 'Quoted', quoted_at: new Date() });
     return { ok: true, message: 'Quote sent to ' + d.email };
   } finally { lock.releaseLock(); }
@@ -235,7 +236,7 @@ function checkReplies() {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return 0;
   let found = 0;
   try {
-    const me = [Session.getEffectiveUser().getEmail()].concat(GmailApp.getAliases()).map(s => s.toLowerCase());
+    const me = [Session.getEffectiveUser().getEmail(), String(cfg_('SEND_AS') || '')].concat(GmailApp.getAliases()).filter(String).map(s => s.toLowerCase().trim());
     const rows = readAll_(TABS.enq);
     const byRef = {}; rows.forEach(r => { byRef[r.data.reference] = r; });
     GmailApp.search('subject:POC newer_than:30d', 0, 100).forEach(t => {
@@ -290,8 +291,8 @@ function dailyFollowups() {
     if (d.customer_reply_at && new Date(d.customer_reply_at) > new Date(d.quoted_at)) return; // customer already replied
     const body = 'Dear ' + (d.name || 'Sir/Madam') + ',\n\nJust following up on our quotation ' + d.reference + ' (' + d.origin + ' → ' + d.destination + '). Shall we go ahead with the booking, or can we help with anything else?\n\n' + cfg_('SIGNATURE');
     const th = GmailApp.search('subject:"' + d.reference + '" to:' + d.email, 0, 1);
-    if (th.length) th[0].reply(body, { name: cfg_('COMPANY_NAME') });
-    else GmailApp.sendEmail(d.email, 'Following up: quote [' + d.reference + ']', body, { name: cfg_('COMPANY_NAME') });
+    if (th.length) th[0].reply(body, mailOpts_());
+    else GmailApp.sendEmail(d.email, 'Following up: quote [' + d.reference + ']', body, mailOpts_());
     setValues_(TABS.enq, r.row, { followup_sent: new Date() });
   });
 }
@@ -369,6 +370,12 @@ function emailOnly_(f) { const m = /<([^>]+)>/.exec(f); return (m ? m[1] : f).to
 function num_(v) { const n = parseFloat(String(v === undefined ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
 function fmtDate_(d) { try { return Utilities.formatDate(new Date(d), Session.getScriptTimeZone(), 'dd MMM yyyy'); } catch (e) { return String(d); } }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function mailOpts_(extra) {
+  const o = Object.assign({ name: cfg_('COMPANY_NAME') || 'POC Shipping' }, extra || {});
+  const a = String(cfg_('SEND_AS') || '').trim().toLowerCase();
+  if (a && GmailApp.getAliases().map(x => x.toLowerCase()).indexOf(a) >= 0) { o.from = a; o.replyTo = a; }
+  return o;
+}
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 /** Run once from the editor to create a sample card and an alert email. */
