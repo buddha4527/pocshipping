@@ -223,8 +223,34 @@ function api_status(key, ref, status) {
   auth_(key);
   if (['Won', 'Lost', 'Dropped', 'New', 'Rate in'].indexOf(status) < 0) throw new Error('Bad status');
   const r = findRow_(TABS.enq, 'reference', ref); if (!r) throw new Error('Not found: ' + ref);
+  const wasWon = r.data.status === 'Won';
   setValues_(TABS.enq, r.row, { status: status, closed_at: ['Won', 'Lost', 'Dropped'].indexOf(status) >= 0 ? new Date() : '' });
+  if (status === 'Won' && !wasWon && r.data.email) {
+    sendBookingConfirmation_(r.data);
+    return { ok: true, message: 'Booking confirmation sent to ' + r.data.email };
+  }
   return { ok: true };
+}
+
+/* Sent to the customer when the card is marked Won — replies on the quote thread if it can find it */
+function sendBookingConfirmation_(d) {
+  const ref = d.reference, name = d.name || 'Sir/Madam';
+  const text = 'Dear ' + name + ',\n\nThank you for confirming. Your booking ' + ref + ' (' + d.origin + ' → ' + d.destination + ', ' + d.cargo + ') is confirmed at ' + d.currency + ' ' + Number(d.sell_price).toLocaleString('en-US') + '.\n\nOur team will contact you shortly with the next steps: shipper details, cargo pick-up / delivery to port, and documents (commercial invoice, packing list).\n\n' + cfg_('SIGNATURE');
+  const html = '<div style="font-family:Arial,sans-serif;max-width:600px;color:#0A1A2F">' +
+    '<div style="background:#0A1A2F;color:#fff;padding:16px 20px;border-radius:12px 12px 0 0"><img src="' + esc_(cfg_('LOGO_URL')) + '" width="36" height="36" alt="" style="vertical-align:middle;border-radius:8px;margin-right:10px">' +
+    '<b style="font-size:18px;vertical-align:middle">Booking confirmed</b><br><span style="color:#9FB2C9;font-size:12px">' + esc_(ref) + '</span></div>' +
+    '<div style="border:1px solid #E3E8EF;border-top:0;padding:20px;border-radius:0 0 12px 12px;white-space:pre-line">' + esc_(text) + '</div></div>';
+  const subject = 'Booking confirmed [' + ref + ']: ' + d.origin + ' → ' + d.destination;
+  const th = GmailApp.search('subject:"' + ref + '" to:' + d.email, 0, 1);
+  if (th.length) th[0].reply(text, { name: cfg_('COMPANY_NAME'), htmlBody: html });
+  else GmailApp.sendEmail(d.email, subject, text, { name: cfg_('COMPANY_NAME'), htmlBody: html });
+}
+
+/* Rough "yes" detector for customer replies */
+function looksLikeYes_(text) {
+  const t = String(text || '').slice(0, 400);
+  if (/\b(not|no|don'?t|cannot|can'?t|too (high|expensive)|cancel)\b/i.test(t)) return false;
+  return /\b(ok(ay)?|confirm(ed)?|go ahead|proceed|book(ed)? it|please book|accept(ed)?|agreed?|approved?|done|fine)\b/i.test(t);
 }
 
 function api_checkNow(key) { auth_(key); return { ok: true, found: checkReplies() }; }
@@ -257,11 +283,14 @@ function checkReplies() {
           d.status = 'Rate in'; d.agent_reply_at = when;
           alert_('Rate in for ' + ref + ' — tap to price it', ref, d, 'The agent replied' + (guess.amount ? ' (looks like ' + guess.currency + ' ' + guess.amount + ')' : '') + ':\n\n' + text.slice(0, 800));
           found++;
-        } else if (from === String(d.email || '').toLowerCase()) {
+        } else if (from === String(d.email || '').toLowerCase() ||
+                   (d.status === 'Quoted' && /quote \[/i.test(m.getSubject()) && from !== String(d.agent_email || '').toLowerCase())) {
           if (d.customer_reply_at && new Date(d.customer_reply_at) >= when) return; // already seen
           setValues_(TABS.enq, r.row, { customer_reply_at: when });
           d.customer_reply_at = when;
-          alert_('Customer replied on ' + ref, ref, d, (d.name || from) + ' wrote:\n\n' + text.slice(0, 1200));
+          const yes = looksLikeYes_(text);
+          alert_((yes ? '🎉 Looks like a YES — ' : '') + 'Customer replied on ' + ref, ref, d, (d.name || from) + ' (' + from + ') wrote:\n\n' + text.slice(0, 1200) +
+            (yes ? '\n\nIf this is a confirmation, open the card and tap Won. That sends the booking confirmation to the customer.' : ''));
           found++;
         }
       });
@@ -319,7 +348,7 @@ function alert_(subject, ref, d, intro) {
 function quoteHtml_(ref, d) {
   const validity = d.validity || (cfg_('QUOTE_VALIDITY_DAYS') + ' days');
   const rows = [['Reference', ref], ['Mode', d.mode + (d.shipment_type && d.shipment_type !== 'Air' ? ' — ' + d.shipment_type : '')], ['From', d.origin], ['To', d.destination],
-    ['Cargo', d.cargo], ['Commodity', d.commodity], ['Service', d.service], ['Estimated transit', d.transit || 'Confirmed at booking'], ['Valid for', validity]].filter(x => x[1]);
+    ['Cargo', d.cargo], ['Commodity', d.commodity], ['Service', serviceText_(d)], ['Estimated transit', d.transit || 'Confirmed at booking'], [/day/i.test(validity) ? 'Valid for' : 'Valid until', validity]].filter(x => x[1]);
   return '<div style="font-family:Arial,sans-serif;max-width:600px;color:#0A1A2F">' +
     '<div style="background:#0A1A2F;color:#fff;padding:16px 20px;border-radius:12px 12px 0 0"><img src="' + esc_(cfg_('LOGO_URL')) + '" width="36" height="36" alt="" style="vertical-align:middle;border-radius:8px;margin-right:10px">' +
     '<b style="font-size:18px;vertical-align:middle">POC Shipping</b><br><span style="color:#9FB2C9;font-size:12px">Sea &amp; air freight from Dubai · one point of contact</span></div>' +
@@ -330,6 +359,11 @@ function quoteHtml_(ref, d) {
     (d.quote_notes ? '<p><b>Notes:</b> ' + esc_(d.quote_notes).replace(/\n/g, '<br>') + '</p>' : '') +
     '<p style="font-size:12px;color:#5B6878">' + esc_(cfg_('QUOTE_TERMS')) + '</p>' +
     '<p>To book, simply reply to this email or message us on WhatsApp.</p><p style="white-space:pre-line">' + esc_(cfg_('SIGNATURE')) + '</p></div></div>';
+}
+
+function serviceText_(d) {
+  const air = /air/i.test(d.mode || ''), s = String(d.service || '');
+  return s.replace(/port \/ airport/gi, air ? 'airport' : 'port').replace(/^\w/, c => c.toUpperCase());
 }
 
 /* ============================================================ PRICING */
@@ -475,7 +509,7 @@ document.addEventListener('click',function(e){
   var p;if(a==='save')p=call('api_save',ref,fields(c)).then(function(){toast('Saved')});
   else if(a==='agent'){if(!confirmTap(b,'send to '+c.querySelector('[data-agent] option:checked').textContent.split(' — ')[0]))return b.disabled=false;p=call('api_sendToAgent',ref,fields(c),c.querySelector('[data-agent]').value).then(done)}
   else if(a==='quote'){var sp=c.querySelector('[data-k=sell_price]').value,cu=c.querySelector('[data-k=currency]').value;if(!confirmTap(b,'send '+cu+' '+sp))return b.disabled=false;p=call('api_sendQuote',ref,fields(c)).then(done)}
-  else if(a==='drop')p=call('api_status',ref,'Dropped').then(done);else if(a==='won')p=call('api_status',ref,'Won').then(done);else if(a==='lost')p=call('api_status',ref,'Lost').then(done);
+  else if(a==='drop')p=call('api_status',ref,'Dropped').then(done);else if(a==='won'){if(!confirmTap(b,'Won + email customer'))return b.disabled=false;p=call('api_status',ref,'Won').then(done)}else if(a==='lost')p=call('api_status',ref,'Lost').then(done);
   else if(a==='reopen')p=call('api_status',ref,'New').then(done);else if(a==='rate')p=call('api_status',ref,'Rate in').then(done);
   else if(a==='check')p=call('api_checkNow').then(function(r){toast(r.found?'New reply found':'No new reply yet');return load()});
   if(p)p.catch(function(){}).then(function(){b.disabled=false})});
